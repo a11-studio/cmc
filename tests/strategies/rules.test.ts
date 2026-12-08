@@ -124,6 +124,19 @@ describe("rule cores", () => {
     }
   });
 
+  it("Dennis and Donchian skip a pullback entry where their own exit would close it", () => {
+    // Above the 10-day high a short is exited next cycle; below the 10-day low a long is.
+    const bounceAboveHigh10 = { price: 95, change24h: 4, trend: trend({ return30dPercent: -8, high10: 92 }) };
+    const dipBelowLow10 = { price: 105, change24h: -4, trend: trend({ return30dPercent: 8, low10: 108 }) };
+    const dipInsideChannel = { ...dipBelowLow10, trend: trend({ return30dPercent: 8 }) };
+
+    for (const agentId of ["richard-dennis", "richard-donchian"]) {
+      expect(proposeRuleDecision(context({ agentId, assets: { SOL: bounceAboveHigh10 } }))?.decision.action).toBe("HOLD");
+      expect(proposeRuleDecision(context({ agentId, assets: { SOL: dipBelowLow10 } }))?.decision.action).toBe("HOLD");
+      expect(proposeRuleDecision(context({ agentId, assets: { SOL: dipInsideChannel } }))?.decision).toMatchObject({ action: "BUY", symbol: "SOL" });
+    }
+  });
+
   it("Simons fades a bounce in a downtrend and covers at the 10-day low", () => {
     const downtrend = trend({ return30dPercent: -8 });
     const fade = proposeRuleDecision(context({ agentId: "jim-simons", assets: { ETH: { price: 90, change24h: 4, trend: downtrend } } }));

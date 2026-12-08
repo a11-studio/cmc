@@ -200,10 +200,14 @@ function channelTargets(
       targets[symbol] = { target: -size, reason: `${symbol} broke its ${options.entry}-day low ${low} with ${regimeName} down` };
     } else if (options.pullbackPercent != null && trend.return30dPercent != null) {
       const change = snapshot.change24h ?? 0;
+      // Never enter where the next cycle's exit would close it: no pullback short above
+      // the 10-day high, no pullback long below the 10-day low.
+      const shortExitZone = trend.high10 != null && price > trend.high10;
+      const longExitZone = trend.low10 != null && price < trend.low10;
 
-      if (below(snapshot, "sma50") && trend.return30dPercent < 0 && change > options.pullbackPercent && okShort) {
+      if (below(snapshot, "sma50") && trend.return30dPercent < 0 && change > options.pullbackPercent && okShort && !shortExitZone) {
         targets[symbol] = { target: -size, reason: `${symbol} bounced ${round(change)}% in 24h inside a downtrend: ${options.label} pullback short` };
-      } else if (above(snapshot, "sma50") && trend.return30dPercent > 0 && change < -options.pullbackPercent && okLong) {
+      } else if (above(snapshot, "sma50") && trend.return30dPercent > 0 && change < -options.pullbackPercent && okLong && !longExitZone) {
         targets[symbol] = { target: size, reason: `${symbol} dipped ${round(change)}% in 24h inside an uptrend: ${options.label} pullback long` };
       }
     }
