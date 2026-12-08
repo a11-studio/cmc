@@ -7,7 +7,7 @@ import {
   tightestCap,
 } from "@/lib/risk/caps";
 import { DEFAULT_RISK_CONSTRAINTS, type RiskConstraints } from "@/lib/risk/constraints";
-import { trendFilterDetail, trendRegime, type TrendRegime } from "@/lib/risk/trend";
+import { priceStretchPercent, trendFilterDetail, trendRegime, type TrendRegime } from "@/lib/risk/trend";
 
 const PERCENT_EPSILON = 1e-8;
 
@@ -83,6 +83,7 @@ export function computeTradingHeadroom(input: {
 
   const perSymbol = input.symbols.map((symbol) => {
     const regime = input.snapshot ? trendRegime(input.snapshot, symbol, constraints.trendFilterSma) : undefined;
+    const stretch = input.snapshot ? priceStretchPercent(input.snapshot, symbol) : undefined;
     const existing = positions.find((position) => position.symbol === symbol);
     const isOpen = existing != null && !isClosedQuantity(existing.quantity);
     const signedAllocationPercent = isOpen ? existing.allocationPercent : 0;
@@ -98,6 +99,7 @@ export function computeTradingHeadroom(input: {
             signedAllocationPercent,
             constraints,
             trendRegime: regime,
+            stretchPercent: stretch,
             drawdownPercent,
             grossExposurePercent,
           })
@@ -114,6 +116,7 @@ export function computeTradingHeadroom(input: {
               signedAllocationPercent,
               constraints,
               trendRegime: regime,
+              stretchPercent: stretch,
               drawdownPercent,
               grossExposurePercent,
             })

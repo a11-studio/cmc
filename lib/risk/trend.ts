@@ -48,6 +48,18 @@ export function trendRegime(snapshot: MarketSnapshot, symbol: string, smaLength:
   return asset.price >= sma ? "UP" : "DOWN";
 }
 
+/** Percent distance of the live price from its 50-day average; undefined without trend data. */
+export function priceStretchPercent(snapshot: MarketSnapshot, symbol: string): number | undefined {
+  const asset = findSnapshotAsset(snapshot, symbol);
+  const sma = asset?.trend?.sma50;
+
+  if (!asset || !(sma && sma > 0) || !(asset.price > 0)) {
+    return undefined;
+  }
+
+  return (asset.price / sma - 1) * 100;
+}
+
 export function trendFilterDetail(symbol: string, regime: TrendRegime, smaLength: number): string {
   return regime === "DOWN"
     ? `${symbol} is below its ${smaLength}-day average (downtrend): no new long exposure`

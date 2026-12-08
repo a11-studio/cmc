@@ -1,6 +1,6 @@
 import { isClosedQuantity } from "@/lib/paper/portfolio";
 import type { Position, TradeDecision } from "@/lib/paper/types";
-import type { MarketSnapshot } from "@/lib/market/types";
+import type { AssetTrend, MarketSnapshot } from "@/lib/market/types";
 import type { RiskConstraints } from "@/lib/risk/constraints";
 import { findSnapshotAsset, trendRegime } from "@/lib/risk/trend";
 
@@ -32,6 +32,40 @@ function exitDecision(position: Position, allocationPercent: number, reason: str
 }
 
 /**
+ * The active stop for a position: the entry stop (protectiveStopAtr × ATR20 past the
+ * average entry), tightened by the trailing stop (trailingStopAtr × ATR20 from the
+ * 20-day low for a short, from the 20-day high for a long) once the trailing level is
+ * on the profit side of the entry. A trailing level still behind the entry is ignored,
+ * so a fresh trade keeps its full entry stop.
+ */
+export function stopFor(
+  position: Pick<Position, "averageEntryPrice">,
+  isLong: boolean,
+  atr: number,
+  trend: AssetTrend | undefined,
+  constraints: Pick<RiskConstraints, "protectiveStopAtr" | "trailingStopAtr">
+): { price: number; trailing: boolean } | undefined {
+  const entry = position.averageEntryPrice;
+  let stop =
+    constraints.protectiveStopAtr > 0
+      ? { price: isLong ? entry - constraints.protectiveStopAtr * atr : entry + constraints.protectiveStopAtr * atr, trailing: false }
+      : undefined;
+  const extreme = isLong ? trend?.high20 : trend?.low20;
+
+  if (constraints.trailingStopAtr > 0 && extreme != null && extreme > 0) {
+    const trail = isLong ? extreme - constraints.trailingStopAtr * atr : extreme + constraints.trailingStopAtr * atr;
+    const locksProfit = isLong ? trail > entry : trail < entry;
+    const tighter = !stop || (isLong ? trail > stop.price : trail < stop.price);
+
+    if (locksProfit && tighter) {
+      stop = { price: trail, trailing: true };
+    }
+  }
+
+  return stop;
+}
+
+/**
  * Deterministic exits the Risk Engine applies before the agent decides.
  *
  * The agents propose stop-losses but nothing ever executed them, and in the
@@ -39,6 +73,7 @@ function exitDecision(position: Position, allocationPercent: number, reason: str
  * same trades with these two rules turned each agent's result 2–4 points better.
  *
  * - STOP: price moved protectiveStopAtr × ATR20 against the average entry → close fully.
+ *   With trailingStopAtr the stop also trails the 20-day extreme (see stopFor).
  * - TREND: position sits on the wrong side of the trend-filter SMA → trim to
  *   trendExitMaxAllocationPercent of equity (0 closes it).
  *
@@ -68,19 +103,18 @@ export function planProtectiveExits(input: {
     const side = isLong ? "long" : "short";
     const atr = asset.trend?.atr20;
 
-    if (constraints.protectiveStopAtr > 0 && atr && atr > 0 && position.averageEntryPrice > 0) {
-      const distance = constraints.protectiveStopAtr * atr;
-      const stopPrice = isLong ? position.averageEntryPrice - distance : position.averageEntryPrice + distance;
-      const hit = isLong ? price <= stopPrice : price >= stopPrice;
+    const stop = atr && atr > 0 && position.averageEntryPrice > 0 ? stopFor(position, isLong, atr, asset.trend, constraints) : undefined;
 
-      if (hit) {
-        plans.push({
-          kind: "STOP",
-          reason: `Protective stop: ${position.symbol} ${side} from ${round(position.averageEntryPrice, 4)} hit ${constraints.protectiveStopAtr}×ATR20 stop at ${round(stopPrice, 4)} (price ${round(price, 4)}).`,
-          decision: exitDecision(position, 100, `Protective stop hit at ${round(stopPrice, 4)}`),
-        });
-        continue;
-      }
+    if (stop && (isLong ? price <= stop.price : price >= stop.price)) {
+      const what = stop.trailing
+        ? `trailing stop at ${round(stop.price, 4)} (${constraints.trailingStopAtr}×ATR20 from the 20-day ${isLong ? "high" : "low"})`
+        : `${constraints.protectiveStopAtr}×ATR20 stop at ${round(stop.price, 4)}`;
+      plans.push({
+        kind: "STOP",
+        reason: `Protective stop: ${position.symbol} ${side} from ${round(position.averageEntryPrice, 4)} hit ${what} (price ${round(price, 4)}).`,
+        decision: exitDecision(position, 100, `${stop.trailing ? "Trailing" : "Protective"} stop hit at ${round(stop.price, 4)}`),
+      });
+      continue;
     }
 
     const regime = trendRegime(snapshot, position.symbol, constraints.trendFilterSma);

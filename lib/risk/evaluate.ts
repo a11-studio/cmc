@@ -8,7 +8,7 @@ import {
   roundReasonPercent,
 } from "@/lib/risk/caps";
 import { DEFAULT_RISK_CONSTRAINTS, type RiskConstraints } from "@/lib/risk/constraints";
-import { trendRegime } from "@/lib/risk/trend";
+import { priceStretchPercent, trendRegime } from "@/lib/risk/trend";
 import type {
   AgentRiskStatus,
   RiskCheck,
@@ -286,6 +286,7 @@ export function evaluateRisk(input: RiskInput): RiskResult {
           signedAllocationPercent: signedAlloc,
           constraints,
           trendRegime: trendRegime(snapshot, symbol, constraints.trendFilterSma),
+          stretchPercent: priceStretchPercent(snapshot, symbol),
           drawdownPercent: portfolio.drawdownPercent,
           grossExposurePercent: grossExposurePercent(portfolio.positions),
         })
@@ -332,6 +333,8 @@ export function evaluateRisk(input: RiskInput): RiskResult {
               ? "Rejected: leverage is not allowed"
               : limiting === "TREND_FILTER"
                 ? `Rejected: trend filter. ${limitingDetail}`
+                : limiting === "STRETCH_FILTER"
+                  ? `Rejected: stretch filter. ${limitingDetail}`
                 : limiting === "DRAWDOWN_LIMIT"
                   ? `Rejected: maximum drawdown reached. ${limitingDetail}`
                   : `Rejected: ${limitingDetail}`;

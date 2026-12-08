@@ -35,6 +35,19 @@ export const DEFAULT_RISK_CONSTRAINTS = {
   trendExitMaxAllocationPercent: 0 as number,
   /** Protective stop distance from average entry, in multiples of daily ATR20; 0 disables it. */
   protectiveStopAtr: 2.5 as number,
+  /**
+   * Trailing stop in multiples of ATR20 from the 20-day extreme (20-day low + k×ATR
+   * for a short, 20-day high − k×ATR for a long); 0 disables it. It only replaces the
+   * entry stop once it locks in profit, so it never cuts a fresh trade early.
+   */
+  trailingStopAtr: 0 as number,
+  /**
+   * No new short (or short top-up) while the price is more than this percent below
+   * its 50-day average, no new long more than this percent above it; 0 disables it.
+   * Off by default (the human trader keeps it off); agents get theirs from
+   * resolveRiskConstraints.
+   */
+  stretchFilterPercent: 0 as number,
 };
 
 export type RiskConstraints = typeof DEFAULT_RISK_CONSTRAINTS;

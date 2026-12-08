@@ -29,6 +29,8 @@ export function openingAllocationCaps(input: {
   drawdownPercent?: number;
   /** Sum of |allocationPercent| over open positions. */
   grossExposurePercent?: number;
+  /** Live price vs its 50-day average, in percent; undefined means no stretch filter. */
+  stretchPercent?: number;
 }): AllocationCap[] {
   const { action, symbol, cashPercent, signedAllocationPercent, constraints, trendRegime } = input;
 
@@ -86,6 +88,27 @@ export function openingAllocationCaps(input: {
       max: reducing + room,
       detail: `Drawdown ${roundReasonPercent(input.drawdownPercent ?? 0)}% is past ${constraints.maxDrawdownPercent}%: gross exposure capped at ${constraints.drawdownExposureCapPercent}% of equity`,
     });
+  }
+
+  // Too far from the 50-day average only the risk-reducing part survives: no new short
+  // into a stretched drop, no new long into a stretched rally.
+  const stretch = input.stretchPercent;
+  const stretchLimit = constraints.stretchFilterPercent;
+
+  if (stretchLimit > 0 && stretch != null) {
+    if (action === "SHORT" && stretch < -stretchLimit) {
+      caps.push({
+        code: "STRETCH_FILTER",
+        max: Math.max(0, signedAllocationPercent),
+        detail: `${symbol} is ${roundReasonPercent(Math.round(Math.abs(stretch) * 10) / 10)}% below its 50-day average (over ${stretchLimit}%): no new short exposure`,
+      });
+    } else if (action === "BUY" && stretch > stretchLimit) {
+      caps.push({
+        code: "STRETCH_FILTER",
+        max: Math.max(0, -signedAllocationPercent),
+        detail: `${symbol} is ${roundReasonPercent(Math.round(stretch * 10) / 10)}% above its 50-day average (over ${stretchLimit}%): no new long exposure`,
+      });
+    }
   }
 
   // Against the trend only the risk-reducing part survives: a BUY may still cover a

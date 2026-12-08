@@ -160,7 +160,7 @@ function ExitsCard({ exits }: { exits: RuleReviewSummary["exits"] }) {
     <DashboardCard>
       <DashboardCardTitle>Protective exits {exits.length}</DashboardCardTitle>
       <DashboardCardSubtitle>
-        Positions the risk engine closed before the agent decided: an ATR stop from entry, or a position on the wrong side of the trend.
+        Positions the risk engine closed before the agent decided: an ATR stop from entry, a trailing stop that locks in profit, or a position on the wrong side of the trend.
       </DashboardCardSubtitle>
 
       {exits.length === 0 ? (

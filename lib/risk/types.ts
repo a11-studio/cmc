@@ -22,7 +22,8 @@ export type RiskCheckCode =
   | "INSUFFICIENT_POSITION"
   | "SHORTING_FORBIDDEN"
   | "LEVERAGE_FORBIDDEN"
-  | "TREND_FILTER";
+  | "TREND_FILTER"
+  | "STRETCH_FILTER";
 
 export type AgentRiskStatus = "ACTIVE" | "PAUSED" | "ERROR";
 
