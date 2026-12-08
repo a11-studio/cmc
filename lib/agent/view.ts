@@ -554,6 +554,7 @@ export function buildAgentView(
     initialCapital: account.initialCapital,
     cash: portfolio.cash,
     coins: positions.reduce((sum, position) => sum + Math.abs(position.marketValue), 0),
+    shortCoins: positions.reduce((sum, position) => sum + Math.max(0, -position.marketValue), 0),
     dataSource: "live",
     runtimeStatus: "LIVE",
   };

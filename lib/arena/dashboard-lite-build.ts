@@ -26,6 +26,7 @@ export function toLeaderboardAgent(agent: DashboardLiteAgent): LeaderboardAgent 
     initialCapital: agent.initialCapital,
     cash: agent.cash,
     coins: agent.coinsDeployed,
+    shortCoins: agent.coinsShort,
     dataSource: agent.dataSource,
     runtimeStatus: agent.runtimeStatus,
   };
@@ -121,6 +122,7 @@ export function dashboardLiteFromLegacyViews(
     drawdownPercent: book.agent.drawdownPercent,
     cash: book.cash,
     coinsDeployed: book.agent.coins,
+    coinsShort: book.agent.shortCoins ?? 0,
     winRatePercent: book.agent.winRatePercent,
     trades: book.agent.trades,
     runtimeStatus: "LIVE",

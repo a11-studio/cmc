@@ -25,6 +25,7 @@ function sampleAgent(overrides: Partial<DashboardLiteAgent> = {}): DashboardLite
     drawdownPercent: 1,
     cash: 8_000,
     coinsDeployed: 2_500,
+    coinsShort: 0,
     winRatePercent: 0,
     trades: 3,
     runtimeStatus: "LIVE",

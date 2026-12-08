@@ -75,7 +75,10 @@ export type LeaderboardAgent = {
   trades: number;
   initialCapital: number;
   cash: number;
+  /** Gross exposure: |market value| of every open position, long and short. */
   coins: number;
+  /** The short part of `coins` (absolute). Missing means no shorts. */
+  shortCoins?: number;
   dataSource: DataSource;
   runtimeStatus?: AgentRuntimeStatus;
 };

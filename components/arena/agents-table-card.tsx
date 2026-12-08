@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { DashboardCard, DashboardCardTitle } from "@/components/arena/dashboard-card";
 import { SignedPercent } from "@/components/shared/signed-value";
+import { exposureSideLabel, exposureSplit } from "@/lib/arena/exposure";
 import { formatUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LeaderboardAgent } from "@/types/arena";
@@ -26,13 +27,11 @@ function arenaStatus(agent: LeaderboardAgent) {
   return { label: "READY", className: "text-[#00D4CF]" };
 }
 
-function BookSplit({ amount, book }: { amount: number; book: number }) {
-  const percent = book > 0 ? (Math.abs(amount) / book) * 100 : 0;
-
+function MoneyWithNote({ amount, note }: { amount: number; note: string }) {
   return (
     <div className="text-right">
       <p className="tabular-nums">{formatUsd(amount)}</p>
-      <p className="text-[11px] tabular-nums text-white/40">{percent.toFixed(0)}%</p>
+      <p className="text-[11px] tabular-nums text-white/40">{note}</p>
     </div>
   );
 }
@@ -60,8 +59,15 @@ export function AgentsTableCard({ agents }: { agents: LeaderboardAgent[] }) {
               <th className="pb-3 pr-4 font-medium">Agent</th>
               <th className="pb-3 pr-4 font-medium">Strategy</th>
               <th className="pb-3 pr-4 text-right font-medium">Equity</th>
-              <th className="pb-3 pr-4 text-right font-medium">Coins</th>
-              <th className="pb-3 pr-4 text-right font-medium">Cash</th>
+              <th
+                className="pb-3 pr-4 text-right font-medium"
+                title="Open positions, long plus short, as a share of equity"
+              >
+                Exposure
+              </th>
+              <th className="pb-3 pr-4 text-right font-medium" title="Equity that backs no open position">
+                Unused
+              </th>
               <th className="pb-3 pr-4 text-right font-medium">Return</th>
               <th className="pb-3 pr-4 text-right font-medium">Drawdown</th>
               <th className="pb-3 text-right font-medium">Status</th>
@@ -71,7 +77,7 @@ export function AgentsTableCard({ agents }: { agents: LeaderboardAgent[] }) {
             {ranked.map((agent) => {
               const status = arenaStatus(agent);
               const live = agent.runtimeStatus === "LIVE" || agent.dataSource === "live";
-              const book = Math.abs(agent.coins) + Math.abs(agent.cash);
+              const split = exposureSplit(agent.equity, agent.coins, agent.shortCoins);
 
               return (
                 // The row is the positioning context, so the link below stretches
@@ -96,10 +102,18 @@ export function AgentsTableCard({ agents }: { agents: LeaderboardAgent[] }) {
                     {live ? formatUsd(agent.equity) : "—"}
                   </td>
                   <td className="border-t border-white/6 py-2.5 pr-4">
-                    {live ? <BookSplit amount={agent.coins} book={book} /> : <p className="text-right">—</p>}
+                    {live ? (
+                      <MoneyWithNote amount={split.gross} note={exposureSideLabel(split)} />
+                    ) : (
+                      <p className="text-right">—</p>
+                    )}
                   </td>
                   <td className="border-t border-white/6 py-2.5 pr-4">
-                    {live ? <BookSplit amount={agent.cash} book={book} /> : <p className="text-right">—</p>}
+                    {live ? (
+                      <MoneyWithNote amount={split.unused} note={`${split.unusedPercent.toFixed(0)}%`} />
+                    ) : (
+                      <p className="text-right">—</p>
+                    )}
                   </td>
                   <td className="border-t border-white/6 py-2.5 pr-4 text-right">
                     {live ? <SignedPercent value={agent.returnPercent} digits={1} /> : "—"}

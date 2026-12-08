@@ -37,7 +37,7 @@ describe("dashboard-lite cache", () => {
   it("returns cached dashboard data until invalidated", () => {
     resetTtlCacheForTests();
     const dashboard = emptyDashboard();
-    dashboard.agents = [{ id: "a", name: "A", strategy: "S", description: "", mark: "momentum", status: "ACTIVE", initialCapital: 1, equity: 1, returnPercent: 0, drawdownPercent: 0, cash: 1, coinsDeployed: 0, winRatePercent: 0, trades: 0, runtimeStatus: "LIVE", dataSource: "live" }];
+    dashboard.agents = [{ id: "a", name: "A", strategy: "S", description: "", mark: "momentum", status: "ACTIVE", initialCapital: 1, equity: 1, returnPercent: 0, drawdownPercent: 0, cash: 1, coinsDeployed: 0, coinsShort: 0, winRatePercent: 0, trades: 0, runtimeStatus: "LIVE", dataSource: "live" }];
 
     setCachedDashboardLite(dashboard);
     expect(getCachedDashboardLite()).toEqual(dashboard);

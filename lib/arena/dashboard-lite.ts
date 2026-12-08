@@ -415,6 +415,7 @@ async function fetchDashboardLiteUncached(): Promise<DashboardLite> {
           );
     positionsByAgent[definition.id] = positionRows;
     const coinsDeployed = positionRows.reduce((sum, position) => sum + Math.abs(position.marketValue), 0);
+    const coinsShort = positionRows.reduce((sum, position) => sum + Math.max(0, -position.marketValue), 0);
     const storeStatus = mapAgentRiskStatus(row?.status ?? null);
     const latestCycle = reviveCycle(latestPayloadByAgent.get(definition.id));
 
@@ -431,6 +432,7 @@ async function fetchDashboardLiteUncached(): Promise<DashboardLite> {
       drawdownPercent,
       cash,
       coinsDeployed,
+      coinsShort,
       winRatePercent: 0,
       trades: tradeCounts.get(definition.id) ?? 0,
       runtimeStatus: "LIVE",

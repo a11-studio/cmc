@@ -18,6 +18,7 @@ export type DashboardLiteAgent = {
   drawdownPercent: number;
   cash: number;
   coinsDeployed: number;
+  coinsShort: number;
   winRatePercent: number;
   trades: number;
   runtimeStatus: "LIVE";
