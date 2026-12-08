@@ -96,4 +96,16 @@ describe("equity-from-ledger", () => {
     expect(valuation.portfolio.cash).toBeCloseTo(9_000, 4);
     expect(valuation.portfolio.equity).toBeCloseTo(10_100, 4);
   });
+
+  it("valuationFromTradeLedger measures drawdown from the stored peak, not only fill moments", () => {
+    // Short 10 SOL at 100; it fell to 60 between fills (equity 10,400), now back at 80.
+    const trades = [trade({ side: "SHORT", symbol: "SOL", quantity: 10, price: 100, createdAt: "2026-10-15T00:00:00.000Z" })];
+
+    const ledgerOnly = valuationFromTradeLedger(10_000, trades, { SOL: 80 });
+    const withPeak = valuationFromTradeLedger(10_000, trades, { SOL: 80 }, { peakEquity: 10_400 });
+
+    expect(ledgerOnly.portfolio.equity).toBeCloseTo(10_200, 4);
+    expect(ledgerOnly.portfolio.drawdownPercent).toBeCloseTo(0, 4);
+    expect(withPeak.portfolio.drawdownPercent).toBeCloseTo((200 / 10_400) * 100, 4);
+  });
 });

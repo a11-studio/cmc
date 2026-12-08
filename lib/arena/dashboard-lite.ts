@@ -380,7 +380,9 @@ async function fetchDashboardLiteUncached(): Promise<DashboardLite> {
     const ledgerTrades = ledgerTradesByAgent.get(definition.id) ?? [];
     const ledgerValuation =
       ledgerTrades.length > 0
-        ? valuationFromTradeLedger(initialCapital, ledgerTrades, livePrices)
+        ? valuationFromTradeLedger(initialCapital, ledgerTrades, livePrices, {
+            peakEquity: unwrapped?.peakEquityTrusted ? unwrapped.account.peakEquity : undefined,
+          })
         : null;
     const snapshot = latestSnapshotByAgent.get(definition.id);
     const equity =

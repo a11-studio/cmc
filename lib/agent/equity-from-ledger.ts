@@ -131,11 +131,17 @@ export function equityCurveFromTradeLedger(
   return points;
 }
 
+/**
+ * The ledger alone only sees equity at fill moments, so its peak misses highs reached
+ * between fills. Pass the peak the cycle runner stores (the risk engine's peak) to get
+ * the same drawdown the agent page and the Risk Engine use.
+ */
 export function valuationFromTradeLedger(
   initialCapital: number,
   trades: readonly Trade[],
-  prices: Readonly<Record<string, number>>
+  prices: Readonly<Record<string, number>>,
+  options: { peakEquity?: number } = {}
 ): PaperValuation {
-  const account = replayPaperAccountFromTrades(initialCapital, trades);
+  const account = replayPaperAccountFromTrades(initialCapital, trades, options);
   return markToMarket(account, marketSnapshotFromPrices("live", prices));
 }
